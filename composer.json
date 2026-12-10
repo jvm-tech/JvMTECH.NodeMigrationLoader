@@ -8,6 +8,7 @@
             "email": "michel.loew@jvm.ch"
         }
     ],
+    "license": "MIT",
     "autoload": {
         "psr-4": {
             "JvMTECH\\NodeMigrationLoader\\": "Classes/"
