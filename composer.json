@@ -1,0 +1,24 @@
+{
+    "name": "jvmtech/node-migration-loader",
+    "description": "PHP loader for node-migrations",
+    "type": "neos-plugin",
+    "authors": [
+        {
+            "name": "Michel Löw",
+            "email": "michel.loew@jvm.ch"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "JvMTECH\\NodeMigrationLoader\\": "Classes/"
+        }
+    },
+    "require": {
+        "neos/neos": "~8.3.0"
+    },
+    "extra": {
+        "neos": {
+            "package-key": "JvMTECH.NodeMigrationLoader"
+        }
+    }
+}

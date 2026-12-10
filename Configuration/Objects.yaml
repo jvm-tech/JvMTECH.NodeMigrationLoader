@@ -1,0 +1,2 @@
+Neos\ContentRepository\Migration\Configuration\ConfigurationInterface:
+  className: 'JvMTECH\NodeMigrationLoader\Configuration\ClassConfiguration'
