@@ -17,7 +17,7 @@ use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\RemovePropertyT
  */
 class Version20261210113151 extends NodeMigration
 {
-    public static function create(): NodeMigration
+    public static function create(): self
     {
         return new self(
             up: MigrationDirection::create(

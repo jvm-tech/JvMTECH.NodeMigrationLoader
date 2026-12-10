@@ -12,7 +12,7 @@ Both appear in the regular `node:migrate` / `node:migrationstatus` commands.
 Put a file `VersionYYYYMMDDHHmmss.php` into `Migrations/ContentRepository/` of any package.
 The file name is the version, so it must be unique across all packages (PHP and YAML).
 
-Your class must extend  `JvMTECH\NodeMigrationLoader\Domain\Migration` and only has to implement the static `::create()` method.
+Your class must extend `JvMTECH\NodeMigrationLoader\Domain\Migration\NodeMigration` and only has to implement the static `::create()` method.
 
 ```php
 <?php
@@ -21,7 +21,7 @@ use [...]
 
 class Version20261210113151 extends NodeMigration
 {
-    public static function create(): NodeMigration
+    public static function create(): self
     {
         return new self(
             up: MigrationDirection::create(
