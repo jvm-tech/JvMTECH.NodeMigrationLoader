@@ -13,8 +13,8 @@ abstract class NodeMigration
         ?MigrationDirection $down = null,
     )
     {
-        $this->up = $up ?: MigrationDirection::createEmpty();
-        $this->down = $down ?: MigrationDirection::createEmpty();
+        $this->up = $up ?? MigrationDirection::createEmpty();
+        $this->down = $down ?? MigrationDirection::createEmpty();
     }
 
     abstract public static function create(): self;
