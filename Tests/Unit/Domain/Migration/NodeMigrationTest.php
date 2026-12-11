@@ -11,13 +11,8 @@ use JvMTECH\NodeMigrationLoader\Domain\Migration\Filters\PropertyNotEmptyFilter;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Filters\PropertyValueFilter;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Filters\WorkspaceFilter;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Migration;
-use JvMTECH\NodeMigrationLoader\Domain\Migration\MigrationDirection;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\MigrationFilter;
-use JvMTECH\NodeMigrationLoader\Domain\Migration\MigrationFilters;
-use JvMTECH\NodeMigrationLoader\Domain\Migration\Migrations;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\MigrationTransformation;
-use JvMTECH\NodeMigrationLoader\Domain\Migration\MigrationTransformations;
-use JvMTECH\NodeMigrationLoader\Domain\Migration\NodeMigration;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\AddDimensionsTransformation;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\AddNewPropertyTransformation;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\ChangeNodeTypeTransformation;
@@ -29,10 +24,12 @@ use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\RenameNodeTrans
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\RenamePropertyTransformation;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\SetDimensionsTransformation;
 use JvMTECH\NodeMigrationLoader\Domain\Migration\Transformations\StripTagsOnPropertyTransformation;
-use JvMTECH\NodeMigrationLoader\Tests\Unit\Domain\Migration\Fixtures\Version20261210113151;
+use JvMTECH\NodeMigrationLoader\Tests\Unit\Domain\Migration\Fixtures\EmptyMigration;
+use JvMTECH\NodeMigrationLoader\Tests\Unit\Domain\Migration\Fixtures\Version20261211102151;
 use Neos\Flow\Tests\UnitTestCase;
 
-require_once __DIR__ . '/Fixtures/Version20261210113151.php';
+require_once __DIR__ . '/Fixtures/EmptyMigration.php';
+require_once __DIR__ . '/Fixtures/Version20261211102151.php';
 
 class NodeMigrationTest extends UnitTestCase
 {
@@ -41,7 +38,7 @@ class NodeMigrationTest extends UnitTestCase
      */
     public function createReturnsAnInstanceOfTheMigrationClass(): void
     {
-        self::assertInstanceOf(Version20261210113151::class, Version20261210113151::create());
+        self::assertInstanceOf(Version20261211102151::class, Version20261211102151::create());
     }
 
     /**
@@ -67,7 +64,7 @@ class NodeMigrationTest extends UnitTestCase
                 'comments' => 'No down migration available',
                 'migration' => [],
             ],
-        ], Version20261210113151::create()->toArray());
+        ], Version20261211102151::create()->toArray());
     }
 
     /**
@@ -75,36 +72,28 @@ class NodeMigrationTest extends UnitTestCase
      */
     public function multipleMigrationsFiltersAndTransformationsKeepTheirOrder(): void
     {
-        $nodeMigration = self::nodeMigration(
-            MigrationDirection::create(
+        $nodeMigration = EmptyMigration::create()
+            ->withUp(
                 'Up',
-                Migrations::create(
-                    Migration::create(
-                        MigrationFilters::create(
-                            NodeTypeFilter::withNodeType('Acme:Document', true),
-                            PropertyNotEmptyFilter::withPropertyName('title'),
-                        ),
-                        MigrationTransformations::create(
-                            RenamePropertyTransformation::rename('title', 'headline'),
-                            RemovePropertyTransformation::withProperty('subtitle'),
-                        ),
+                Migration::create()
+                    ->withFilters(
+                        NodeTypeFilter::withNodeType('Acme:Document', true),
+                        PropertyNotEmptyFilter::withPropertyName('title'),
+                    )
+                    ->withTransformations(
+                        RenamePropertyTransformation::rename('title', 'headline'),
+                        RemovePropertyTransformation::withProperty('subtitle'),
                     ),
-                    Migration::create(
-                        MigrationFilters::create(WorkspaceFilter::withWorkspaceName('live')),
-                        MigrationTransformations::create(ChangeNodeTypeTransformation::toNodeType('Acme:Page')),
-                    ),
-                ),
-            ),
-            MigrationDirection::create(
+                Migration::create()
+                    ->withFilters(WorkspaceFilter::withWorkspaceName('live'))
+                    ->withTransformations(ChangeNodeTypeTransformation::toNodeType('Acme:Page')),
+            )
+            ->withDown(
                 'Down',
-                Migrations::create(
-                    Migration::create(
-                        MigrationFilters::create(NodeTypeFilter::withNodeType('Acme:Document', true)),
-                        MigrationTransformations::create(RenamePropertyTransformation::rename('headline', 'title')),
-                    ),
-                ),
-            ),
-        );
+                Migration::create()
+                    ->withFilters(NodeTypeFilter::withNodeType('Acme:Document', true))
+                    ->withTransformations(RenamePropertyTransformation::rename('headline', 'title')),
+            );
 
         self::assertSame([
             'up' => [
@@ -202,12 +191,9 @@ class NodeMigrationTest extends UnitTestCase
      */
     public function filtersResultInTheExpectedStructure(MigrationFilter $filter, array $expectedFilter): void
     {
-        $nodeMigration = self::nodeMigration(
-            MigrationDirection::create('Up', Migrations::create(
-                Migration::create(MigrationFilters::create($filter), MigrationTransformations::create()),
-            )),
-            MigrationDirection::create('Down', Migrations::createEmpty()),
-        );
+        $nodeMigration = EmptyMigration::create()
+            ->withUp('Up', Migration::create()->withFilters($filter))
+            ->withDown('Down');
 
         self::assertSame([
             'up' => [
@@ -308,12 +294,9 @@ class NodeMigrationTest extends UnitTestCase
      */
     public function transformationsResultInTheExpectedStructure(MigrationTransformation $transformation, array $expectedTransformation): void
     {
-        $nodeMigration = self::nodeMigration(
-            MigrationDirection::create('Up', Migrations::create(
-                Migration::create(MigrationFilters::create(), MigrationTransformations::create($transformation)),
-            )),
-            MigrationDirection::create('Down', Migrations::createEmpty()),
-        );
+        $nodeMigration = EmptyMigration::create()
+            ->withUp('Up', Migration::create()->withTransformations($transformation))
+            ->withDown('Down');
 
         self::assertSame([
             'up' => [
@@ -324,15 +307,5 @@ class NodeMigrationTest extends UnitTestCase
             ],
             'down' => ['comments' => 'Down', 'migration' => []],
         ], $nodeMigration->toArray());
-    }
-
-    private static function nodeMigration(MigrationDirection $up, MigrationDirection $down): NodeMigration
-    {
-        return new class($up, $down) extends NodeMigration {
-            public static function create(): NodeMigration
-            {
-                throw new \LogicException('Not used in tests', 1765360000);
-            }
-        };
     }
 }
