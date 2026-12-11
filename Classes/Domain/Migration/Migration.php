@@ -8,19 +8,35 @@ use Neos\Flow\Annotations as Flow;
 #[Flow\Proxy(false)]
 final class Migration
 {
+    protected readonly MigrationFilters $filters;
+    protected readonly MigrationTransformations $transformations;
+
     private function __construct(
-        public readonly MigrationFilters $filters,
-        public readonly MigrationTransformations $transformations,
+        ?MigrationFilters $filters = null,
+        ?MigrationTransformations $transformations = null,
     )
     {
+        $this->filters = $filters ?? MigrationFilters::create();
+        $this->transformations = $transformations ?? MigrationTransformations::create();
     }
 
     public static function create(
-        MigrationFilters $filters,
-        MigrationTransformations $transformations
+        ?MigrationFilters $filters = null,
+        ?MigrationTransformations $transformations = null
     ): self
     {
         return new self($filters, $transformations);
+    }
+
+    public function withFilters(MigrationFilter ...$filters): self
+    {
+        return new self(MigrationFilters::create(...$filters), $this->transformations);
+    }
+
+
+    public function withTransformations(MigrationTransformation ...$transformations): self
+    {
+        return new self($this->filters, MigrationTransformations::create(...$transformations));
     }
 
     public function toArray(): array

@@ -1,0 +1,91 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    name: Unit tests (Neos ${{ matrix.neos }}, PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        neos: ['8.3', '8.4']
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+
+    steps:
+      - name: Checkout package
+        uses: actions/checkout@v4
+        with:
+          path: package
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Create minimal Neos ${{ matrix.neos }} distribution
+        run: |
+          mkdir distribution
+          cat > distribution/composer.json <<EOF
+          {
+              "name": "jvmtech/ci-distribution",
+              "type": "project",
+              "minimum-stability": "dev",
+              "prefer-stable": true,
+              "repositories": [
+                  { "type": "path", "url": "../package", "options": { "symlink": true } }
+              ],
+              "require": {
+                  "neos/neos": "~${{ matrix.neos }}.0",
+                  "jvmtech/node-migration-loader": "*@dev"
+              },
+              "require-dev": {
+                  "neos/buildessentials": "~${{ matrix.neos }}.0",
+                  "phpunit/phpunit": "^9.6",
+                  "mikey179/vfsstream": "^1.6"
+              },
+              "config": {
+                  "vendor-dir": "Packages/Libraries",
+                  "bin-dir": "bin",
+                  "allow-plugins": { "neos/composer-plugin": true }
+              }
+          }
+          EOF
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-neos${{ matrix.neos }}-php${{ matrix.php }}-${{ hashFiles('package/composer.json') }}
+          restore-keys: composer-neos${{ matrix.neos }}-php${{ matrix.php }}-
+
+      - name: Install dependencies
+        working-directory: distribution
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Run unit tests
+        working-directory: distribution
+        run: >
+          bin/phpunit
+          -c Build/BuildEssentials/PhpUnit/UnitTests.xml
+          Packages/Plugins/JvMTECH.NodeMigrationLoader/Tests/Unit
+
+  tests:
+    name: Tests
+    needs: unit-tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all matrix jobs to pass
+        run: |
+          if [ "${{ needs.unit-tests.result }}" != "success" ]; then
+            echo "Unit tests result: ${{ needs.unit-tests.result }}"
+            exit 1
+          fi

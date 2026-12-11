@@ -23,25 +23,14 @@ class Version20261210113151 extends NodeMigration
 {
     public static function create(): self
     {
-        return new self(
-            up: MigrationDirection::create(
+        return (new self())
+            ->withUp(
                 'Remove obsolete property from Acme:Document',
-                Migrations::create(
-                    Migration::create(
-                        filters: MigrationFilters::create(
-                            NodeTypeFilter::withNodeType('Acme:Document'),
-                        ),
-                        transformations: MigrationTransformations::create(
-                            RemovePropertyTransformation::withProperty('oldProperty'),
-                        ),
-                    ),
-                ),
-            ),
-            down: MigrationDirection::create(
-                'No down migration available',
-                Migrations::createEmpty(),
-            ),
-        );
+                Migration::create()
+                    ->withFilters(NodeTypeFilter::withNodeType('Acme:Document'))
+                    ->withTransformations(RemovePropertyTransformation::withProperty('oldProperty')),
+            )
+            ->withDown('No down migration available');
     }
 }
 ```
@@ -74,3 +63,6 @@ Run it as usual:
 
 ## How it works
 - The `NodeMigration` is instantiated and toArray() is called. This returns an array structure matching the current yaml-parser.
+
+## Migrate from version 1.x
+- Most of the instantiation has been moved to fluent interfaces. `Migrations` has been removed. During normal use you won't have to instantiate any of the iterator-objects anymore. 
